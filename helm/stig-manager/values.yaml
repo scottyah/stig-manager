@@ -26,15 +26,19 @@ env:
 # e.g. STIGMAN_DB_PASSWORD.
 envFromSecret: ""
 
-# PEM bundle of CA certificates to trust, from an existing ConfigMap, e.g.
-#   kubectl create configmap stigman-ca --from-file=ca.crt=bundle.pem
-# When configMap is set, the bundle is mounted and used two ways:
-#   - NODE_EXTRA_CA_CERTS: trusted in addition to Node's built-in CAs for
-#     outbound HTTPS, such as the OIDC provider
-#   - STIGMAN_DB_TLS_CA_FILE: enables TLS to the database, which must present
-#     a certificate signed by a CA in the bundle (for RDS, include the AWS
-#     RDS CA bundle)
+# CA certificates to trust.
 caBundle:
+  # Use the AWS GovCloud RDS CA bundle shipped with this chart
+  # (files/rds-govcloud-bundle.crt, covering us-gov-west-1 and us-gov-east-1)
+  # for database TLS. Sets STIGMAN_DB_TLS_CA_FILE, which enables TLS to the
+  # database.
+  rdsGovCloud: false
+
+  # Existing ConfigMap holding a PEM bundle of other CAs, e.g.
+  #   kubectl create configmap stigman-ca --from-file=ca.crt=bundle.pem
+  # Sets NODE_EXTRA_CA_CERTS, so they are trusted in addition to Node's
+  # built-in CAs for outbound HTTPS, such as the OIDC provider. Unless
+  # rdsGovCloud is true, the same bundle is also used for database TLS.
   configMap: ""
   # Key in the ConfigMap that holds the bundle
   key: ""

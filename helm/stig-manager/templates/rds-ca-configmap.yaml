@@ -1,0 +1,12 @@
+{{- if .Values.caBundle.rdsGovCloud }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-rds-ca
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  rds-govcloud-bundle.crt: |
+    {{- .Files.Get "files/rds-govcloud-bundle.crt" | nindent 4 }}
+{{- end }}
