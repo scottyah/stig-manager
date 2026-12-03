@@ -1,0 +1,75 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  RDS MySQL 8.4 instance for STIG Manager, at the smallest size that meets the
+  project's database recommendations. Creates the instance, a subnet group and
+  a parameter group. Run setup-database.sql against the instance afterwards to
+  create the application database and user.
+
+Parameters:
+  SubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Private subnets for the database, in at least two Availability Zones.
+  SecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: Existing security group for the database. It must allow 3306 from STIG Manager.
+  InstanceClass:
+    Type: String
+    # STIG Manager recommends an InnoDB buffer pool of at least 8 GiB. RDS gives
+    # the buffer pool 3/4 of instance memory, so 16 GiB is the smallest size
+    # that meets it.
+    Default: db.r6g.large
+    Description: RDS instance class. The default has 16 GiB of memory.
+  AllocatedStorage:
+    Type: Number
+    Default: 20
+    Description: Storage in GiB. The default is the RDS minimum.
+
+Resources:
+  SubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: STIG Manager database
+      SubnetIds: !Ref SubnetIds
+
+  # Values from STIG Manager's database documentation. The Jobs feature runs
+  # on MySQL events; the rest are its recommended performance settings.
+  ParameterGroup:
+    Type: AWS::RDS::DBParameterGroup
+    Properties:
+      Description: STIG Manager database
+      Family: mysql8.4
+      Parameters:
+        event_scheduler: 'ON'
+        sort_buffer_size: 16777216
+        innodb_redo_log_capacity: 1073741824
+        tmp_table_size: 268435456
+        max_heap_table_size: 268435456
+
+  Database:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      Engine: mysql
+      EngineVersion: '8.4'
+      DBInstanceClass: !Ref InstanceClass
+      AllocatedStorage: !Ref AllocatedStorage
+      StorageType: gp3
+      StorageEncrypted: true
+      MasterUsername: admin
+      # RDS generates the master password and keeps it in Secrets Manager.
+      ManageMasterUserPassword: true
+      DBSubnetGroupName: !Ref SubnetGroup
+      VPCSecurityGroups:
+        - !Ref SecurityGroupId
+      DBParameterGroupName: !Ref ParameterGroup
+      PubliclyAccessible: false
+
+Outputs:
+  Host:
+    Description: Value for STIGMAN_DB_HOST.
+    Value: !GetAtt Database.Endpoint.Address
+  Port:
+    Description: Value for STIGMAN_DB_PORT.
+    Value: !GetAtt Database.Endpoint.Port
+  MasterUserSecretArn:
+    Description: Secrets Manager secret holding the admin password, for running setup-database.sql.
+    Value: !GetAtt Database.MasterUserSecret.SecretArn
