@@ -3,14 +3,15 @@
 --
 -- Run as an administrative user (on RDS, the master user). Safe to re-run.
 --
---   mysql -h <host> -u admin -p < setup-database.sql
+--   mysql -h <host> -u admin -p --ssl-mode=REQUIRED < setup-database.sql
 --
 -- The first run prints a generated password for the stigman user. Use it as
 -- STIGMAN_DB_PASSWORD; it is not shown again.
 
 CREATE DATABASE IF NOT EXISTS stigman;
 
-CREATE USER IF NOT EXISTS 'stigman'@'%' IDENTIFIED BY RANDOM PASSWORD;
+-- REQUIRE SSL: the account can only connect over TLS.
+CREATE USER IF NOT EXISTS 'stigman'@'%' IDENTIFIED BY RANDOM PASSWORD REQUIRE SSL;
 
 GRANT ALL ON stigman.* TO 'stigman'@'%';
 GRANT SELECT ON performance_schema.* TO 'stigman'@'%';
