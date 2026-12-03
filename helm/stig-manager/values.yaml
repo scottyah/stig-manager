@@ -1,0 +1,32 @@
+image:
+  repository: nuwcdivnpt/stig-manager
+  # Defaults to the chart's appVersion
+  tag: ""
+
+# Names of existing image pull Secrets, e.g. [my-registry-secret]
+imagePullSecrets: []
+
+# Non-secret STIGMAN_* environment variables.
+# STIG Manager requires an external MySQL database and OIDC provider.
+# Reference: https://stig-manager.readthedocs.io/en/latest/installation-and-setup/environment-variables.html
+env:
+  STIGMAN_DB_HOST: ""
+  STIGMAN_OIDC_PROVIDER: ""
+
+# Name of an existing Secret whose keys are loaded as environment variables,
+# e.g. STIGMAN_DB_PASSWORD.
+envFromSecret: ""
+
+service:
+  type: ClusterIP
+  port: 54000
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  host: ""
+  # Name of a TLS Secret for the host; leave empty for no TLS section.
+  tlsSecret: ""
+
+resources: {}
