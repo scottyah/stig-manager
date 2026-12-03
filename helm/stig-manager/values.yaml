@@ -56,3 +56,19 @@ ingress:
   tlsSecret: ""
 
 resources: {}
+
+# The image runs as its "node" user, uid and gid 1000. The ids are given as
+# numbers so Kubernetes can verify the container is not root.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
