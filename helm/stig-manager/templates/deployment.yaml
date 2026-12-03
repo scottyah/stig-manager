@@ -29,6 +29,14 @@ spec:
             - name: http
               containerPort: 54000
           env:
+            {{- with .Values.keycloak }}
+            {{- if .url }}
+            - name: STIGMAN_OIDC_PROVIDER
+              value: {{ printf "%s/realms/%s" (trimSuffix "/" .url) .realm | quote }}
+            - name: STIGMAN_CLIENT_ID
+              value: {{ .clientId | quote }}
+            {{- end }}
+            {{- end }}
             {{- range $name, $value := .Values.env }}
             - name: {{ $name }}
               value: {{ $value | quote }}
